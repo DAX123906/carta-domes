@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="stylesheet" href="style.css">
+<title>Para ti, Domes ✨</title>
+<style>
+  .silhouette {
+  display:block;
+  margin:0 auto;
+  width:min(520px, 85%);
+  opacity:.92;
+  filter: drop-shadow(0 6px 16px rgba(0,0,0,.55));
+  mix-blend-mode: screen; /* <-- clave */
+  }
+
+  :root{
+    --night:#060915;      /* cielo */
+    --card:#0b1022cc;     /* vidrio oscuro */
+    --accent:#7aa7ff;     /* brillo frío */
+    --pink:#ff77b7;       /* toque romántico */
+  }
+  html,body{height:100%;margin:0;background:var(--night);overflow:hidden;font-family: 'Poppins', system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;}
+  /* Lienzo del cielo */
+  canvas#sky{position:fixed;inset:0;z-index:0;background: radial-gradient(1200px 700px at 50% 120%, #0a1230 0%, #070b1e 40%, #050814 80%, #02040a 100%);}  
+
+  /* Bruma sutil para profundidad */
+  .mist{position:fixed;inset:-10%;z-index:1;pointer-events:none; background: radial-gradient(60% 40% at 50% 120%, rgba(122,167,255,.08), transparent 60%), radial-gradient(50% 35% at 30% 110%, rgba(255,119,183,.08), transparent 60%);}  
+
+  /* Botón para abrir la carta */
+  .opener{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:3;border:none;padding:14px 22px;border-radius:999px;font-weight:700;letter-spacing:.3px;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--pink));box-shadow:0 8px 24px rgba(122,167,255,.45), 0 0 0 4px rgba(122,167,255,.15) inset;transition:transform .2s ease, filter .2s ease;}
+  .opener:hover{transform:translateX(-50%) scale(1.05);filter:brightness(1.08);}  
+  .opener:active{transform:translateX(-50%) scale(.98);}  
+
+  /* Modal + carta */
+  .overlay{position:fixed;inset:0;z-index:4;display:none;align-items:center;justify-content:center;backdrop-filter: blur(4px);}
+  .overlay.show{display:flex;animation:fadeIn .35s ease forwards;}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .card{width:min(840px,92vw); max-height:82vh; overflow:auto; border-radius:24px; padding:26px 26px 18px; background:linear-gradient(180deg, rgba(15,22,45,.92), rgba(6,10,22,.92)); box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(138,170,255,.15) inset; position:relative; color:#eef2ff;}
+  .card::before{content:""; position:absolute; inset:-2px; border-radius:26px; background:linear-gradient(135deg, rgba(122,167,255,.9), rgba(255,119,183,.8)); filter:blur(16px); opacity:.25; z-index:-1;}
+  .title{font-size: clamp(26px, 4vw, 42px); margin:4px 0 8px; font-weight:900; letter-spacing:.4px;}
+  .subtitle{font-size: clamp(14px, 2.4vw, 18px); opacity:.85; margin: 0 0 10px;}
+  .body{line-height:1.6; font-size: clamp(14px, 2.4vw, 17px); color:#e6eaff;}
+  .sig{margin-top:14px; font-weight:700; color:#ffd5ea}
+
+  /* Silueta centrada al pie de la carta */
+  .silhouette-wrap{ position:relative; margin-top:18px; }
+  .silhouette { display:block; margin:0 auto; width:min(520px, 85%); opacity:.92; filter: drop-shadow(0 6px 16px rgba(0,0,0,.55)); }
+
+  /* Estrellitas decorativas en los bordes de la carta */
+  .sparkles{position:absolute; inset:0; pointer-events:none; background: radial-gradient(4px 4px at 12% 14%, #fff, transparent 60%), radial-gradient(4px 4px at 92% 18%, #fff, transparent 60%), radial-gradient(3px 3px at 85% 76%, #fff, transparent 60%), radial-gradient(3px 3px at 18% 82%, #fff, transparent 60%); opacity:.35; mix-blend-mode:screen;}
+
+  /* Cerrar */
+  .close{position:absolute; right:14px; top:12px; background:transparent; border:none; color:#c7d2ff; font-size:22px; cursor:pointer;}
+
+  /* Créditos/audio */
+  .audio{position:fixed; right:16px; bottom:16px; z-index:3; opacity:.9}
+  .hint{position:fixed; left:16px; bottom:16px; z-index:3; color:#cbd5ff; font-size:12px; opacity:.8}
+
+</style>
+</head>
+<body>
+  <canvas id="sky"></canvas>
+  <div class="mist"></div>
+
+  <button class="opener" id="openBtn">Para ti, Domes 💌</button>
+
+  <div class="audio">
+    <!-- Coloca un archivo llamado reina-pepiada.mp3 junto a este HTML -->
+    <audio id="song" src="reina-pepiada.mp3" preload="auto" loop></audio>
+  </div>
+  <div class="hint">Toca el botón para abrir la carta y activar la música ♫</div>
+
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="card" role="dialog" aria-modal="true">
+      <button class="close" id="closeBtn" title="Cerrar">✕</button>
+      <div class="sparkles"></div>
+      <h1 class="title">Feliz cumpleaños, Dome ✨</h1>
+      <p class="subtitle">Mi querida Domes,</p>
+      <div class="body">
+        Hoy es un día especial porque celebramos tu vida, y no puedo dejar de agradecer al destino por habernos unido. Entre millones de caminos, el nuestro se cruzó, y desde entonces cuidar de ti y acompañarte se ha vuelto mi alegría más grande.
+        <br><br>
+        Eres fuerte, misteriosa y a veces un poco fría, pero eso no hace más que recordarme lo valiosa que eres para mí. Cada gesto tuyo, cada sonrisa, ilumina mis días y me hace querer estar a tu lado siempre.
+        <br><br>
+        Quiero que sepas que siempre voy a estar para ti, apoyándote en todo momento, celebrando tus logros y acompañándote en cada paso que des. Porque tenerte en mi vida es un regalo que quiero cuidar cada día.
+        <br><br>
+        Feliz cumpleaños, Domes. Que cada instante de hoy te llene de alegría y que la vida te regale momentos tan hermosos como tú.
+        <div class="sig">Con cariño, David</div>
+      </div>
+<div class="silhouette-wrap">
+  <div class="gallery">
+    <!-- Columna izquierda con dos imágenes -->
+    <div class="left-images">
+      <div class="img-frame">
+        <img src="foto1.png" alt="Foto 1" />
+      </div>
+      <div class="img-frame">
+        <img src="foto2.png" alt="Foto 2" />
+      </div>
+    </div>
+
+    <!-- Columna derecha con el abrazo con marco galáctico -->
+    <div class="right-image">
+      <div class="img-frame big">
+        <img src="abrazo.png" alt="Abrazo artístico" />
+      </div>
+    </div>
+  </div>
+</div>
+
+
+    </div>
+  </div>
+
+<script>
+/****************** CIELO ESTRELLADO + ESTRELLAS FUGACES ******************/
+(() => {
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width = innerWidth;
+  let H = canvas.height = innerHeight;
+  addEventListener('resize', ()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight});
+
+  // Estrellas fijas (twinkle)
+  const stars = [];
+  const STAR_COUNT = Math.floor((W*H)/9000);  // denso pero suave
+  for(let i=0;i<STAR_COUNT;i++){
+    stars.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*1.1+0.2,
+      a: Math.random()*0.8+0.2,
+      tw: Math.random()*0.06+0.02
+    })
+  }
+
+  // Estrellas fugaces
+  const meteors = [];
+  function spawnMeteor(){
+    // Sale desde bordes con direcciones variadas
+    const edge = Math.floor(Math.random()*4);
+    let x,y,angle;
+    if(edge===0){x=Math.random()*W;y=-20;angle=Math.random()*Math.PI*0.35 + Math.PI*0.55;}         // arriba → abajo/izq/der
+    else if(edge===1){x=W+20;y=Math.random()*H;angle=Math.random()*Math.PI*0.35 + Math.PI*1.1;}   // derecha → izquierda
+    else if(edge===2){x=Math.random()*W;y=H+20;angle=Math.random()*Math.PI*0.35 + Math.PI*1.6;}   // abajo → arriba
+    else {x=-20;y=Math.random()*H;angle=Math.random()*Math.PI*0.35 + Math.PI*0.1;}                 // izquierda → derecha
+
+    const speed = 8 + Math.random()*7; // más rápidas
+    const life = 40 + Math.random()*40;
+    meteors.push({x,y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, life, maxLife: life, trail: []});
+  }
+  // Spawner regulado
+  let spawnTicker=0;
+
+  function draw(){
+    // Fondo translúcido para dejar un rastro sutil
+    ctx.fillStyle = 'rgba(5,8,20,0.35)';
+    ctx.fillRect(0,0,W,H);
+
+    // Estrellas fijas con parpadeo
+    for(const s of stars){
+      s.a += (Math.random()-.5)*s.tw;
+      if(s.a<0.15) s.a=0.15; if(s.a>1) s.a=1;
+      ctx.globalAlpha = s.a;
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    ctx.globalAlpha=1;
+
+    // Generar fugaces de manera irregular (varias direcciones)
+    spawnTicker++;
+    if(spawnTicker%8===0 && meteors.length<12 && Math.random()<0.9) spawnMeteor();
+
+    // Dibujar fugaces
+    for(let i=meteors.length-1;i>=0;i--){
+      const m = meteors[i];
+      m.life--; m.x+=m.vx; m.y+=m.vy;
+      // Guardar historial para la cola
+      m.trail.unshift({x:m.x,y:m.y});
+      if(m.trail.length>18) m.trail.pop();
+
+      // Cola con degradado
+      for(let t=0;t<m.trail.length-1;t++){
+        const p1=m.trail[t], p2=m.trail[t+1];
+        const alpha = (1 - t/m.trail.length) * .9;
+        const width = 2 + (m.trail.length - t)*.45; // cola más ancha al inicio
+        const grad = ctx.createLinearGradient(p1.x,p1.y,p2.x,p2.y);
+        grad.addColorStop(0,'rgba(255,255,255,'+alpha+')');
+        grad.addColorStop(1,'rgba(122,167,255,'+(alpha*0.0)+')');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(p1.x,p1.y);
+        ctx.lineTo(p2.x,p2.y);
+        ctx.stroke();
+      }
+
+      // Cabeza brillante
+      const headGrad = ctx.createRadialGradient(m.x,m.y,0,m.x,m.y,8);
+      headGrad.addColorStop(0,'rgba(255,255,255,1)');
+      headGrad.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=headGrad;
+      ctx.beginPath();
+      ctx.arc(m.x,m.y,8,0,Math.PI*2);
+      ctx.fill();
+
+      if(m.life<=0 || m.x<-100 || m.x>W+100 || m.y<-100 || m.y>H+100){
+        meteors.splice(i,1);
+      }
+    }
+
+    requestAnimationFrame(draw);
+  }
+  // Pintar de base un fondo más profundo para que el primer frame no sea transparente
+  ctx.fillStyle = 'rgb(5,8,20)'; ctx.fillRect(0,0,W,H);
+  draw();
+})();
+
+/***************************** CARTA + AUDIO *****************************/
+(() => {
+  const openBtn = document.getElementById('openBtn');
+  const overlay = document.getElementById('overlay');
+  const closeBtn = document.getElementById('closeBtn');
+  const song = document.getElementById('song');
+
+  function openCard(){
+    overlay.classList.add('show');
+    overlay.setAttribute('aria-hidden','false');
+    // Intentar reproducir música (gesto del usuario lo permite)
+    song.volume = 0.9; song.play().catch(()=>{});
+  }
+  function closeCard(){
+    overlay.classList.remove('show');
+    overlay.setAttribute('aria-hidden','true');
+    song.pause();
+  }
+  openBtn.addEventListener('click', openCard);
+  closeBtn.addEventListener('click', closeCard);
+  overlay.addEventListener('click', (e)=>{ if(e.target===overlay) closeCard(); });
+})();
+</script>
+</body>
+</html>
